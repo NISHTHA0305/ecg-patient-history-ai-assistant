@@ -27,9 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 # PROJECT PATHS AND MODEL IMPORT
 # --------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
-
-# Model folder is one level above the project folder
-MODEL_DIR = BASE_DIR.parent / "model"
+MODEL_DIR = Path.home() / "Downloads" / "ecg-patient-history-ai-assistant-main-2" / "model"
 
 sys.path.insert(0, str(MODEL_DIR))
 
