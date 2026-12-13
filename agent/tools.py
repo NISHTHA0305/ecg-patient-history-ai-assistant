@@ -18,16 +18,42 @@ def get_patient_details(patient_id: str) -> dict:
     return history["patient"]
 
 
+
+
 @tool
 def get_ecg_history(patient_id: str) -> list:
-    """Retrieve all stored ECG records and their superclass and subclass predictions for a patient."""
+    """
+    Retrieve a patient's ECG records with prediction results.
+    Excludes raw ECG signal arrays to keep agent context compact.
+    """
 
     history = get_patient_history(patient_id)
 
     if "error" in history:
         return history
 
-    return history["ecg_records"]
+    records = history.get("ecg_records", [])
+
+    if not records:
+        return []
+
+    concise_records = []
+
+    for record in records:
+        concise_records.append({
+            "ecg_id": record.get("ecg_id"),
+            "patient_id": record.get("patient_id", patient_id),
+            "recording_date": record.get("recording_date"),
+            "superclass_predictions": record.get(
+                "superclass_predictions", []
+            ),
+            "subclass_predictions": record.get(
+                "subclass_predictions", []
+            )
+        })
+
+    return concise_records
+
 
 
 @tool
@@ -96,14 +122,24 @@ def compare_ecg_predictions(patient_id: str) -> dict:
     older, newer = records[1], records[0]
 
     def compare_category(old_predictions, new_predictions):
-        old_map = {
-            item["class"]: item
-            for item in old_predictions
-        }
-        new_map = {
-            item["class"]: item
-            for item in new_predictions
-        }
+        def build_prediction_map(predictions):
+            prediction_map = {}
+
+            for item in predictions:
+                label = item["class"]
+
+                if label in prediction_map:
+                    raise ValueError(
+                        f"Duplicate prediction label: {label}."
+                    )
+
+                prediction_map[label] = item
+
+            return prediction_map
+
+
+        old_map = build_prediction_map(old_predictions)
+        new_map = build_prediction_map(new_predictions) 
 
         if set(old_map) != set(new_map):
             raise ValueError(

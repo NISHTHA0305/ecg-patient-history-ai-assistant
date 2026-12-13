@@ -94,15 +94,30 @@ def get_vector_store():
     )
 
 
-def search_clinical_notes(query: str, patient_id: str, k: int = 3):
-    """Retrieve semantically relevant notes for a specific patient."""
+def search_clinical_notes(
+    query: str,
+    patient_id: str,
+    k: int = 3,
+    score_threshold: float = 0.55
+):
+    """
+    Retrieve relevant clinical notes for a specific patient.
+
+    Notes below the relevance threshold are excluded.
+    """
 
     vector_store = get_vector_store()
 
-    results = vector_store.similarity_search(
+    results = vector_store.similarity_search_with_relevance_scores(
         query,
         k=k,
         filter={"patient_id": patient_id}
     )
 
-    return results
+    relevant_documents = [
+        document
+        for document, score in results
+        if score >= score_threshold
+    ]
+
+    return relevant_documents
